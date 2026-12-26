@@ -1,0 +1,5 @@
+# Dependensi worker consumer RabbitMQ dan pemroses transaksi
+asyncpg>=0.29
+aio-pika>=9.4
+redis>=5.0
+python-dotenv>=1.0

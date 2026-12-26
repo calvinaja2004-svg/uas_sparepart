@@ -84,5 +84,22 @@ services:
       retries: 5
       start_period: 15s
 
+  # Worker: consumer RabbitMQ yang memproses transaksi dan memotong stok secara atomik.
+  worker:
+    build:
+      context: ./backend/worker
+      dockerfile: Dockerfile
+    container_name: uas_sparepart_worker
+    restart: unless-stopped
+    env_file:
+      - .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
 volumes:
   postgres_data:
