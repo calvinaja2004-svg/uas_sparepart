@@ -1,0 +1,13 @@
+# Rahasia lingkungan lokal
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Frontend Laravel
+frontend/laravel/vendor/
+frontend/laravel/node_modules/
