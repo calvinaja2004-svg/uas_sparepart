@@ -56,3 +56,24 @@ Untuk mengembalikan data ke kondisi awal (12 produk, 0 transaksi):
 ```bash
 docker compose exec api python seed.py --reset
 ```
+
+## Pengujian Konsistensi dan Fault Tolerance (Tahap 6)
+
+Skrip pengujian dapat dijalankan ulang selama 7 container aktif dan file `.env` tersedia. Jika `.venv` di root belum ada, buat terlebih dahulu dengan `python -m venv .venv` lalu pasang dependensi `backend/api/requirements.txt`.
+
+Windows (PowerShell):
+
+```powershell
+.\.venv\Scripts\python.exe tests\test_race.py
+.\.venv\Scripts\python.exe tests\test_fault_tolerance.py
+```
+
+Linux/macOS:
+
+```bash
+.venv/bin/python tests/test_race.py
+.venv/bin/python tests/test_fault_tolerance.py
+```
+
+- `tests/test_race.py` membuat produk uji sementara (stok 1, harga 10.000), mengirim 5 transaksi serentak dengan `idempotency_key` berbeda untuk memastikan hanya 1 transaksi `completed` dan stok akhir 0 (tidak negatif), lalu menguji 2 request dengan `idempotency_key` identik agar hanya 1 transaksi dibuat. Secara default produk/transaksi uji dihapus dan cache Redis `products:*` dibersihkan; gunakan `--keep` untuk mempertahankan data uji.
+- `tests/test_fault_tolerance.py` menghentikan worker dengan `docker compose stop worker`, memastikan `POST /transactions` tetap dibalas `202 Accepted` berstatus `pending` dan pesan menumpuk di `transaksi_queue`, lalu menyalakan worker kembali dengan `docker compose start worker` dan memverifikasi seluruh transaksi `completed`, stok berkurang akurat, serta antrean kosong. Opsi yang tersedia: `--keep`, `--count N` (default 3), dan `--timeout` (default 60 detik).
