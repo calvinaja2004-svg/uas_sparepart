@@ -77,3 +77,43 @@ Linux/macOS:
 
 - `tests/test_race.py` membuat produk uji sementara (stok 1, harga 10.000), mengirim 5 transaksi serentak dengan `idempotency_key` berbeda untuk memastikan hanya 1 transaksi `completed` dan stok akhir 0 (tidak negatif), lalu menguji 2 request dengan `idempotency_key` identik agar hanya 1 transaksi dibuat. Secara default produk/transaksi uji dihapus dan cache Redis `products:*` dibersihkan; gunakan `--keep` untuk mempertahankan data uji.
 - `tests/test_fault_tolerance.py` menghentikan worker dengan `docker compose stop worker`, memastikan `POST /transactions` tetap dibalas `202 Accepted` berstatus `pending` dan pesan menumpuk di `transaksi_queue`, lalu menyalakan worker kembali dengan `docker compose start worker` dan memverifikasi seluruh transaksi `completed`, stok berkurang akurat, serta antrean kosong. Opsi yang tersedia: `--keep`, `--count N` (default 3), dan `--timeout` (default 60 detik).
+
+## Benchmark Beban dengan Locust (Tahap 7)
+
+Pasang Locust ke virtual environment root bila belum tersedia:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install "locust>=2.20"
+```
+
+Linux/macOS: `.venv/bin/python -m pip install "locust>=2.20"`.
+
+Pastikan 7 container aktif, lalu jalankan benchmark headless untuk 3 skenario (20 user, 15 detik per skenario) melalui reverse proxy Nginx `http://localhost`:
+
+```powershell
+.\.venv\Scripts\python.exe tests\run_benchmark.py
+```
+
+```bash
+.venv/bin/python tests/run_benchmark.py
+```
+
+Skrip akan menguji `GET /api/products` (cache Redis, dimulai dari cache dingin tanpa warm-up), `GET /api/reports/ringkasan`, dan `POST /api/transactions` (produk uji sementara berstok besar), mencetak tabel ringkasan, lalu membersihkan produk/transaksi uji serta cache Redis sehingga database kembali `products=12`, `transactions=0`. Opsi: `--users N`, `--duration N`, `--spawn-rate N`, `--host URL`, `--stock N`, dan `--drain-timeout N`.
+
+Mode web UI Locust di <http://localhost:8089>:
+
+```powershell
+.\.venv\Scripts\python.exe -m locust -f tests\locustfile.py --host http://localhost
+```
+
+```bash
+.venv/bin/python -m locust -f tests/locustfile.py --host http://localhost
+```
+
+Di web UI, pilih kelas `ReadProductsUser` atau `ReadReportsUser`. Untuk `WriteTransactionUser`, siapkan produk uji berstok besar terlebih dahulu dan set `BENCH_ITEM_ID` ke id produk tersebut (misalnya `$env:BENCH_ITEM_ID="13"` di PowerShell atau `export BENCH_ITEM_ID=13` di Linux/macOS). Benchmark headless per skenario juga dapat dijalankan langsung, misalnya:
+
+```powershell
+.\.venv\Scripts\python.exe -m locust -f tests\locustfile.py --headless -u 20 -r 20 -t 15s --host http://localhost ReadProductsUser
+```
+
+Data uji mode web UI tidak dibersihkan otomatis; hapus transaksi/produk uji atau jalankan `docker compose exec api python seed.py --reset` setelah selesai.
