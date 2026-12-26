@@ -101,5 +101,36 @@ services:
       rabbitmq:
         condition: service_healthy
 
+  # Laravel: frontend web yang mengambil seluruh data dari FastAPI (tanpa database lokal).
+  laravel:
+    build:
+      context: ./frontend/laravel
+      dockerfile: Dockerfile
+    container_name: uas_sparepart_laravel
+    restart: unless-stopped
+    env_file:
+      - .env
+    depends_on:
+      api:
+        condition: service_healthy
+
+  # Nginx: menyajikan Laravel via FastCGI dan reverse proxy /api/ ke FastAPI.
+  nginx:
+    build:
+      context: ./frontend/nginx
+      dockerfile: Dockerfile
+    container_name: uas_sparepart_nginx
+    restart: unless-stopped
+    depends_on:
+      laravel:
+        condition: service_started
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:80:80"
+    volumes:
+      # File publik Laravel (index.php, CSS, JS) dibagikan read-only ke Nginx.
+      - ./frontend/laravel/public:/var/www/html/public:ro
+
 volumes:
   postgres_data:

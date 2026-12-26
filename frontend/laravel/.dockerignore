@@ -1,0 +1,13 @@
+# Jangan salin file lokal/rahasia ke dalam image Laravel.
+.env
+.env.*
+.git
+.gitignore
+.dockerignore
+vendor
+node_modules
+storage/logs/*
+storage/framework/cache/data/*
+storage/framework/sessions/*
+storage/framework/views/*
+bootstrap/cache/*.php
