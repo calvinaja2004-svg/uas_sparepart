@@ -11,9 +11,18 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-# Root proyek: backend/api/config.py -> parents[2] adalah folder uas_sparepart.
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-load_dotenv(PROJECT_ROOT / ".env")
+def _muat_env_lokal() -> None:
+    """Muat .env dari folder induk kode atau direktori kerja (untuk pengembangan lokal)."""
+    kandidat = [*Path(__file__).resolve().parents, Path.cwd()]
+    for folder in kandidat:
+        file_env = folder / ".env"
+        if file_env.is_file():
+            load_dotenv(file_env)
+            return
+
+
+# Di container, konfigurasi disuntikkan lewat env_file sehingga fungsi ini no-op.
+_muat_env_lokal()
 
 
 def _wajib(nama: str) -> str:

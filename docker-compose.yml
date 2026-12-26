@@ -54,5 +54,35 @@ services:
       retries: 10
       start_period: 20s
 
+  # API FastAPI: layanan REST untuk produk, transaksi, dan laporan.
+  api:
+    build:
+      context: ./backend/api
+      dockerfile: Dockerfile
+    container_name: uas_sparepart_api
+    restart: unless-stopped
+    env_file:
+      - .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      # Python dipakai karena image slim belum tentu memiliki curl/wget.
+      test:
+        - "CMD"
+        - "python"
+        - "-c"
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
 volumes:
   postgres_data:
