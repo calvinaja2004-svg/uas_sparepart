@@ -1,4 +1,5 @@
-Video Demo YouTube (Unlisted): [akan diisi setelah video diunggah]
+## Video Demo UAS
+Tonton demonstrasi aplikasi di YouTube: https://youtu.be/VTngVY1GlN4
 
 # Sistem Manajemen Stok Sparepart Bengkel
 
